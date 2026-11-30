@@ -1,4 +1,4 @@
-// Phone remote page. Connects to the Volume Wizard extension running in
+// Phone remote page. Connects to the Volumer extension running in
 // Chrome on the computer, over an encrypted WebRTC data channel set up through
 // the PeerJS broker, and shows the same controls as the popup's tab list.
 //
@@ -15,15 +15,17 @@ import {
   volumeToPosition,
   roundVolume,
 } from './lib/volume-curve.js';
-import { ICON, svgIcon } from './icons.js';
+import { lineIcon } from './icons.js';
 
 const SLIDER_MAX = 1000;
 const SNAP_TO_DEFAULT = 4; // % around 100 that snaps to exactly 100 while dragging
 const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
 const REQUEST_TIMEOUT_MS = 10000;
 const REFRESH_DELAY_MS = 120;
-const STORAGE_KEY = 'volume-wizard-pairing';
-const HINT = 'Open Volume Wizard on this tab on your computer once to unlock its slider.';
+const STORAGE_KEY = 'volumer-pairing';
+// Saved before the rename to Volumer; still read so paired phones keep working.
+const OLD_STORAGE_KEY = 'volume-wizard-pairing';
+const HINT = 'Open Volumer on this tab on your computer once to set its volume.';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -57,7 +59,7 @@ function readPairing() {
     return { peerId, key };
   }
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY));
     if (saved?.peerId && saved?.key) return saved;
   } catch {
     // Nothing saved.
@@ -98,7 +100,7 @@ const PROBLEMS = {
   direct:
     "Found your computer, but couldn't connect to it directly. This network may block it: switch between Wi-Fi and mobile data, or turn off any VPN.",
   handshake:
-    "Reached your computer, but Volume Wizard didn't answer. Turn Phone remote off and on again in its settings.",
+    "Reached your computer, but Volumer didn't answer. Turn Phone remote off and on again in its settings.",
 };
 
 // PeerJS errors that mean the broker connection itself failed.
@@ -173,7 +175,7 @@ function diagnosisDetails(step, error) {
 
 function showProblem(step, error) {
   const details = diagnosisDetails(step, error);
-  console.warn(`Volume Wizard remote: connection failed\n${details}`);
+  console.warn(`Volumer remote: connection failed\n${details}`);
   els.problemText.textContent = PROBLEMS[step];
   els.problemDetails.textContent = details;
   els.problem.hidden = false;
@@ -345,7 +347,7 @@ async function connect() {
     if (denied) {
       hideProblem();
       setConnection('error', 'Not paired');
-      showMessage('This link is no longer valid. Scan the QR code in Volume Wizard’s settings again.');
+      showMessage('This link is no longer valid. Scan the QR code in Volumer’s settings again.');
       return;
     }
     if (error?.type === 'peer-unavailable') {
@@ -353,7 +355,7 @@ async function connect() {
       setConnection('error', 'Computer offline');
       if (els.content.hidden) {
         showMessage(
-          "Can't reach your computer. Check that Chrome is open there and that Phone remote is on in Volume Wizard's settings.",
+          "Can't reach your computer. Check that Chrome is open there and that Phone remote is on in Volumer's settings.",
           { retry: true },
         );
       }
@@ -526,22 +528,24 @@ function createRow(tab) {
   const head = element('div', 'tab-head');
   const favicon = element('img', 'favicon', { alt: '', width: '18', height: '18' });
   const fallback = element('span', 'favicon favicon-fallback');
-  fallback.innerHTML = svgIcon(ICON.sound, 16);
+  fallback.innerHTML = lineIcon('speaker', 16, 2);
   favicon.addEventListener('error', () => {
     favicon.hidden = true;
     fallback.hidden = false;
   });
   const title = element('span', 'title');
+  const titleText = element('span', 'title-text');
+  title.append(titleText);
   const chip = element('span', 'chip');
   chip.textContent = 'On screen';
-  const mute = element('button', 'icon-button mute', { type: 'button' });
+  const mute = element('button', 'mute', { type: 'button' });
   head.append(favicon, fallback, title, chip, mute);
 
   const controls = element('div', 'controls');
   const slider = element('input', 'slider', { type: 'range', min: '0', max: String(SLIDER_MAX), step: '1' });
   const value = element('span', 'value');
-  const reset = element('button', 'icon-button', { type: 'button', 'aria-label': 'Reset to default' });
-  reset.innerHTML = svgIcon(ICON.reset, 20);
+  const reset = element('button', 'reset', { type: 'button', 'aria-label': 'Reset to default' });
+  reset.innerHTML = lineIcon('reset', 20, 2);
   controls.append(slider, value, reset);
 
   const hint = element('p', 'hint');
@@ -549,7 +553,7 @@ function createRow(tab) {
   const error = element('p', 'error', { role: 'status' });
 
   li.append(head, controls, hint, error);
-  Object.assign(row, { el: li, favicon, fallback, title, chip, mute, controls, slider, value, reset, hint, errorEl: error });
+  Object.assign(row, { el: li, favicon, fallback, title, titleText, chip, mute, controls, slider, value, reset, hint, errorEl: error });
   row.send = createSender(row);
 
   const setMute = (muted) => {
@@ -590,7 +594,7 @@ function createRow(tab) {
 
 function renderRow(row, { fromSlider = false } = {}) {
   const { tab } = row;
-  row.title.textContent = tab.title;
+  row.titleText.textContent = tab.title;
   row.chip.hidden = !tab.current;
   row.el.classList.toggle('on-screen', Boolean(tab.current));
 
@@ -604,7 +608,7 @@ function renderRow(row, { fromSlider = false } = {}) {
     row.fallback.hidden = false;
   }
 
-  row.mute.innerHTML = svgIcon(tab.muted ? ICON.muted : ICON.sound, 22);
+  row.mute.innerHTML = lineIcon(tab.muted ? 'speakerMuted' : 'speaker', 20, 2);
   row.mute.setAttribute('aria-pressed', String(tab.muted));
   row.mute.setAttribute('aria-label', tab.muted ? 'Unmute tab' : 'Mute tab');
   row.el.classList.toggle('muted', tab.muted);
@@ -613,19 +617,20 @@ function renderRow(row, { fromSlider = false } = {}) {
   row.controls.hidden = !row.controllable;
   row.hint.hidden = row.controllable;
   if (!fromSlider) row.slider.value = String(Math.round(volumeToPosition(clampVolume(row.volume)) * SLIDER_MAX));
-  row.slider.style.setProperty('--fill', `${(Number(row.slider.value) / SLIDER_MAX) * 100}%`);
+  row.slider.style.setProperty('--p', String(Number(row.slider.value) / SLIDER_MAX));
   row.slider.setAttribute('aria-label', `Volume of ${tab.title}`);
   row.slider.setAttribute('aria-valuetext', `${rounded}%`);
-  row.value.textContent = `${rounded}%`;
-  row.el.classList.toggle('boosted', rounded > DEFAULT_VOLUME);
-  row.reset.hidden = !row.captured;
+  // Muted keeps the volume (unmuting returns to it), so only the label changes.
+  row.value.textContent = tab.muted ? 'Muted' : `${rounded}%`;
+  row.reset.classList.toggle('unused', !row.captured);
+  row.reset.disabled = !row.captured;
 
   row.errorEl.textContent = row.error;
   row.errorEl.hidden = !row.error;
 }
 
 function renderSolo(tabs) {
-  els.solo.setAttribute('aria-pressed', String(soloActive));
+  els.solo.setAttribute('aria-checked', String(soloActive));
   const onScreen = tabs.find((tab) => tab.current);
   const othersPlaying = tabs.some((tab) => !tab.current && !tab.muted && (tab.audible || tab.captured));
   els.solo.disabled = !soloActive && !othersPlaying && !onScreen?.muted;
@@ -690,7 +695,7 @@ pairing = readPairing();
 if (!pairing) {
   setConnection('error', 'Not paired');
   showMessage(
-    'To pair this phone, open Volume Wizard on your computer, go to Settings, turn on Phone remote and scan the QR code.',
+    'To pair this phone, open Volumer on your computer, go to Settings, turn on Phone remote and scan the QR code.',
   );
 } else if (!hasWebRTC) {
   setConnection('error', 'Not supported');

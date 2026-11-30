@@ -4,16 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#7c4dff" />
-    <title>Volume Wizard remote</title>
+    <meta name="theme-color" content="#f7f3e6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)" />
+    <title>Volumer remote</title>
     <link rel="icon" href="icon.png" />
     <link rel="apple-touch-icon" href="icon.png" />
     <link rel="stylesheet" href="remote.css" />
   </head>
   <body>
     <header class="header">
-      <img class="logo" src="icon.png" alt="" width="28" height="28" />
-      <h1>Volume Wizard</h1>
+      <!-- Logo "2a · Faders in V", same as the extension's popup. -->
+      <svg class="logo" viewBox="8 8 48 48" width="28" height="28" aria-hidden="true">
+        <path class="logo-track" d="M20 16v32M32 16v32M44 16v32" />
+        <rect class="logo-knob" x="15" y="23" width="10" height="6" rx="3" />
+        <rect class="logo-knob" x="27" y="36" width="10" height="6" rx="3" />
+        <rect class="logo-knob" x="39" y="23" width="10" height="6" rx="3" />
+      </svg>
+      <h1>Volumer</h1>
       <span class="connection" id="connection" data-state="connecting">Connecting…</span>
     </header>
 
@@ -33,15 +40,17 @@
       <section id="content" hidden>
         <div class="toolbar">
           <h2>Tabs playing audio</h2>
-          <button
-            class="pill"
-            id="solo"
-            type="button"
-            aria-pressed="false"
-            title="Mute every other tab and keep the tab on your computer's screen playing"
-          >
-            Current only
-          </button>
+          <label class="solo">
+            <span>Current only</span>
+            <button
+              class="switch"
+              id="solo"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              title="Mute every other tab and keep the tab on your computer's screen playing"
+            ></button>
+          </label>
         </div>
         <ul class="tabs" id="tabs"></ul>
         <p class="empty" id="empty" hidden>No tabs are playing audio on your computer.</p>
