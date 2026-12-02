@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Only this site's own files may run or style the page, and it may only talk to
+         the PeerJS broker (WebRTC itself isn't covered by CSP). Favicons can come from
+         any https site. GitHub Pages can't send headers, so the policy is set here. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#f7f3e6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)" />
     <title>Volumer remote</title>
