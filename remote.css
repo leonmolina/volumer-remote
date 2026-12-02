@@ -2,20 +2,28 @@
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f7f3e6, #14181d);
-  --surface: light-dark(#ede6ca, #222930);
-  --line: light-dark(#ddd5b8, #2c333b);
-  --outline: light-dark(#d6cdad, #38424d);
+  --surface: light-dark(#ece4c6, #232a32);
+  --line: light-dark(#ddd3b0, #323a44);
+  /* The empty part of a slider, and a switch that is off: darker than --line
+     so they stay visible on dim screens. */
+  --track: light-dark(#c9be98, #47515c);
+  --switch-off: light-dark(#b3a985, #56606c);
+  --outline: light-dark(#cdc29c, #46505b);
   --text: light-dark(#1f3a52, #ede6ca);
-  --text-muted: light-dark(#6a665a, #a29e8e);
-  --accent: light-dark(#5996c5, #7db2dc);
-  --accent-text: light-dark(#3a73a1, #7db2dc);
+  --text-muted: light-dark(#5e5a4e, #aaa594);
+  --accent: light-dark(#3a79aa, #7db2dc);
+  --accent-text: light-dark(#2f6893, #8cbde4);
+  /* Text and icons drawn on --accent. */
+  --on-accent: light-dark(#ffffff, #10151a);
   --thumb: light-dark(#ffffff, #f2eee0);
   --thumb-shadow: light-dark(rgb(31 58 82 / 0.25), rgb(0 0 0 / 0.5));
   --thumb-ring: light-dark(rgb(31 58 82 / 0.12), transparent);
-  --marker: light-dark(#b8af90, #5e6670);
-  --danger: light-dark(#b5403a, #e7837a);
-  --danger-bg: light-dark(#f3dcd6, #4a2b2b);
-  --logo-glyph: light-dark(#f7f3e6, #14181d);
+  --marker: light-dark(#9e9474, #6b7480);
+  --danger: light-dark(#a8352f, #f08a80);
+  --danger-bg: light-dark(#f4d8d2, #4a2b2b);
+  /* The logo keeps one colour in both themes, the same as the toolbar icon. */
+  --logo-bg: #3a79aa;
+  --logo-glyph: #f7f3e6;
 
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
 }
@@ -67,7 +75,7 @@ button:focus-visible {
 .logo {
   flex: none;
   border-radius: 7px;
-  background: var(--accent);
+  background: var(--logo-bg);
 }
 
 .logo-track {
@@ -75,7 +83,7 @@ button:focus-visible {
   stroke: var(--logo-glyph);
   stroke-width: 3;
   stroke-linecap: round;
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 .logo-knob {
@@ -184,7 +192,7 @@ h2 {
   padding: 0;
   border: 0;
   border-radius: 15px;
-  background: var(--line);
+  background: var(--switch-off);
   transition: background 150ms ease;
 }
 
@@ -391,9 +399,9 @@ h2 {
   background:
     linear-gradient(var(--marker), var(--marker)) center / 2px 18px no-repeat,
     radial-gradient(circle, var(--accent) 1.5px, transparent 2px) left center / var(--bar) var(--bar) no-repeat,
-    radial-gradient(circle, var(--line) 1.5px, transparent 2px) right center / var(--bar) var(--bar) no-repeat,
+    radial-gradient(circle, var(--track) 1.5px, transparent 2px) right center / var(--bar) var(--bar) no-repeat,
     linear-gradient(var(--accent), var(--accent)) calc(var(--bar) / 2) center / calc(var(--fill-end) - var(--bar) / 2) var(--bar) no-repeat,
-    linear-gradient(var(--line), var(--line)) calc(var(--bar) / 2) center / calc(100% - var(--bar)) var(--bar) no-repeat;
+    linear-gradient(var(--track), var(--track)) calc(var(--bar) / 2) center / calc(100% - var(--bar)) var(--bar) no-repeat;
 }
 
 .slider::-webkit-slider-thumb {
@@ -423,7 +431,7 @@ h2 {
 .slider::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--line);
+  background: var(--track);
 }
 
 .slider::-moz-range-progress {
