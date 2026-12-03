@@ -32,7 +32,11 @@
   box-sizing: border-box;
 }
 
+/* A column so the footer sits at the bottom of the screen when there's little content. */
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   margin: 0;
   padding: max(18px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
   background: var(--bg);
@@ -43,6 +47,7 @@ body {
 }
 
 main {
+  width: 100%;
   max-width: 560px;
   margin: 0 auto;
 }
@@ -68,6 +73,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   max-width: 560px;
   margin: 0 auto 24px;
 }
@@ -447,4 +453,66 @@ h2 {
   border-radius: 50%;
   background: var(--thumb);
   box-shadow: 0 1px 3px var(--thumb-shadow);
+}
+
+/* ---------- footer ---------- */
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 560px;
+  margin: auto auto 0;
+  padding-top: 32px;
+}
+
+/* 44px tap target around the 28px mark. */
+.signature {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  border-radius: 10px;
+  color: var(--text-muted);
+  transition: color 150ms ease;
+}
+
+.signature:hover {
+  color: var(--accent-text);
+}
+
+.signature:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.signature path {
+  fill: none;
+  stroke: currentColor;
+  /* Thinner than the popup's 9: at 28px the same width would look heavy. */
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Signed as the page opens. The gap is longer than the path and the start
+     offset goes past it, so no dash end (and its round cap, a visible dot)
+     sits on the path before the pen reaches it. */
+  stroke-dasharray: 1 2;
+  animation: sign 900ms ease-in-out 300ms backwards;
+}
+
+@keyframes sign {
+  from {
+    stroke-dashoffset: 1.01;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature {
+    transition: none;
+  }
+
+  .signature path {
+    animation: none;
+  }
 }
