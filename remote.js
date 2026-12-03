@@ -3,10 +3,12 @@
 // the PeerJS broker, and shows the same controls as the popup's tab list.
 //
 // The pairing comes from the QR code link: "#p=<peer id>&k=<key>". The part
-// after "#" is never sent to the server hosting this page.
+// after "#" is never sent to the server hosting this page, and the key never
+// leaves the phone: the handshake only sends proofs (lib/remote-auth.js).
 //
 // Published from the extension's repository (remote/), together with
-// ./lib/volume-curve.js, ./icons.js and ./vendor/peerjs.min.js (global Peer).
+// ./lib/volume-curve.js, ./lib/remote-auth.js, ./icons.js and
+// ./vendor/peerjs.min.js (global Peer).
 
 import {
   DEFAULT_VOLUME,
@@ -15,6 +17,7 @@ import {
   volumeToPosition,
   roundVolume,
 } from './lib/volume-curve.js';
+import { connectionFingerprints, createProof, importPairingKey, verifyProof } from './lib/remote-auth.js';
 import { lineIcon } from './icons.js';
 
 const SLIDER_MAX = 1000;
@@ -45,7 +48,9 @@ const els = {
 
 // ---------- pairing ----------
 
-// From the link, remembered so the page keeps working without it.
+// From the link, remembered so the page keeps working without it. Once saved,
+// the key is taken out of the address bar and history, so it doesn't show up
+// in a screenshot, a shared link or the browser's history.
 function readPairing() {
   const params = new URLSearchParams(location.hash.slice(1));
   const peerId = params.get('p');
@@ -53,8 +58,9 @@ function readPairing() {
   if (peerId && key) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ peerId, key }));
+      history.replaceState(null, '', location.pathname + location.search);
     } catch {
-      // Private browsing: works for this visit only.
+      // Private browsing: works for this visit only, so keep the link.
     }
     return { peerId, key };
   }
@@ -101,6 +107,9 @@ const PROBLEMS = {
     "Found your computer, but couldn't connect to it directly. This network may block it: switch between Wi-Fi and mobile data, or turn off any VPN.",
   handshake:
     "Reached your computer, but Volumer didn't answer. Turn Phone remote off and on again in its settings.",
+  untrusted:
+    "The connection to your computer couldn't be verified, so it was closed to keep it private. Something on this network may be intercepting it: try another network.",
+  busy: 'Too many phones are connected to your computer. Close Volumer on another phone and try again.',
 };
 
 // PeerJS errors that mean the broker connection itself failed.
@@ -153,6 +162,7 @@ function failedStep(error) {
   // means the direct connection never finished: that is the step to report.
   if (SERVICE_ERRORS.has(error?.type) && step === 'direct') return 'direct';
   if (SERVICE_ERRORS.has(error?.type)) return 'service';
+  if (error?.type === 'untrusted' || error?.type === 'busy') return error.type;
   return step;
 }
 
@@ -296,16 +306,38 @@ function openDataConnection(p) {
       if (pc.iceConnectionState === 'failed') fail(Object.assign(new Error('Direct connection failed'), { type: 'ice-failed' }));
     });
 
-    c.on('open', () => {
+    // Proofs cover both ends' certificates as this phone sees them, phone first.
+    let fingerprints = null;
+    c.on('open', async () => {
       if (diagnosis) diagnosis.step = 'handshake';
-      c.send({ type: 'hello', key: pairing.key, phone: phoneId });
+      fingerprints = connectionFingerprints(pc);
+      if (!fingerprints) {
+        fail(Object.assign(new Error('No certificate fingerprints'), { type: 'untrusted' }));
+        return;
+      }
+      const proof = await createProof(pairing.cryptoKey, 'phone', fingerprints.local, fingerprints.remote);
+      c.send({ type: 'hello', proof, phone: phoneId });
     });
-    c.on('data', (message) => {
+    let checkingWelcome = false;
+    c.on('data', async (message) => {
       if (!settled) {
-        if (message?.type === 'welcome') settle(resolve, c);
-        else if (message?.type === 'denied') {
+        if (message?.type === 'welcome' && fingerprints && !checkingWelcome) {
+          checkingWelcome = true;
+          // The computer proves it knows the key too, so no one can pose as it.
+          const trusted = await verifyProof(
+            pairing.cryptoKey,
+            message.proof,
+            'computer',
+            fingerprints.local,
+            fingerprints.remote,
+          ).catch(() => false);
+          if (trusted) settle(resolve, c);
+          else fail(Object.assign(new Error('Computer proof did not match'), { type: 'untrusted' }));
+        } else if (message?.type === 'denied') {
           denied = true;
           fail(new Error('denied'));
+        } else if (message?.type === 'busy') {
+          fail(Object.assign(new Error('Too many phones'), { type: 'busy' }));
         }
         return;
       }
@@ -691,8 +723,22 @@ els.solo.addEventListener('click', async () => {
 
 // ---------- start ----------
 
-pairing = readPairing();
-if (!pairing) {
+// Another site could show this page in a frame and trick taps on it. GitHub
+// Pages can't send a header to forbid that, so the page refuses to run framed.
+const framed = window.top !== window.self;
+
+pairing = framed ? null : readPairing();
+if (pairing) {
+  try {
+    pairing.cryptoKey = await importPairingKey(pairing.key);
+  } catch {
+    pairing = null; // no WebCrypto (not a secure context): treated as unpaired
+  }
+}
+if (framed) {
+  setConnection('error', 'Blocked');
+  showMessage('Open this page directly in your browser, not inside another site.');
+} else if (!pairing) {
   setConnection('error', 'Not paired');
   showMessage(
     'To pair this phone, open Volumer on your computer, go to Settings, turn on Phone remote and scan the QR code.',
