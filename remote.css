@@ -24,6 +24,8 @@
   /* The logo keeps one colour in both themes, the same as the toolbar icon. */
   --logo-bg: #3a79aa;
   --logo-glyph: #f7f3e6;
+  /* The beta badge and card, the same amber as the popup's rating stars. */
+  --star: light-dark(#c98a12, #efc25e);
 
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
 }
@@ -103,6 +105,21 @@ h1 {
   letter-spacing: -0.01em;
 }
 
+.beta {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--star);
+  /* Dark in both themes: white on the light amber is too faint for 11px text. */
+  color: #1c1a12;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+
 .connection {
   margin-left: auto;
   padding: 5px 12px;
@@ -121,6 +138,51 @@ h1 {
 .connection[data-state='error'] {
   background: var(--danger-bg);
   color: var(--danger);
+}
+
+/* ---------- beta card ---------- */
+
+.beta-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--star) 16%, var(--bg));
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.beta-card p {
+  flex: 1;
+  margin: 0;
+}
+
+.beta-card strong {
+  color: var(--text);
+  font-weight: 590;
+}
+
+.beta-card a {
+  color: var(--accent-text);
+  font-weight: 590;
+  text-decoration: none;
+}
+
+/* 44px tap target around the 18px cross, pulled into the card's corner. */
+.beta-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px -12px 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
 }
 
 /* ---------- messages ---------- */

@@ -28,6 +28,7 @@ const REFRESH_DELAY_MS = 120;
 const STORAGE_KEY = 'volumer-pairing';
 // Saved before the rename to Volumer; still read so paired phones keep working.
 const OLD_STORAGE_KEY = 'volume-wizard-pairing';
+const BETA_DISMISSED_KEY = 'volumer-beta-dismissed';
 const HINT = 'Open Volumer on this tab on your computer once to set its volume.';
 
 const $ = (id) => document.getElementById(id);
@@ -40,6 +41,8 @@ const els = {
   problemText: $('problem-text'),
   problemDetails: $('problem-details'),
   problemRetry: $('problem-retry'),
+  betaCard: $('beta-card'),
+  betaClose: $('beta-close'),
   content: $('content'),
   solo: $('solo'),
   tabs: $('tabs'),
@@ -71,6 +74,26 @@ function readPairing() {
     // Nothing saved.
   }
   return null;
+}
+
+// ---------- beta card ----------
+
+// Shown until closed. If storage is unavailable it just comes back next visit.
+function initBetaCard() {
+  try {
+    if (localStorage.getItem(BETA_DISMISSED_KEY)) return;
+  } catch {
+    // Show it.
+  }
+  els.betaCard.hidden = false;
+  els.betaClose.addEventListener('click', () => {
+    els.betaCard.hidden = true;
+    try {
+      localStorage.setItem(BETA_DISMISSED_KEY, '1');
+    } catch {
+      // Private browsing: hidden for this visit only.
+    }
+  });
 }
 
 // ---------- status ----------
@@ -727,6 +750,7 @@ els.solo.addEventListener('click', async () => {
 // Pages can't send a header to forbid that, so the page refuses to run framed.
 const framed = window.top !== window.self;
 
+if (!framed) initBetaCard();
 pairing = framed ? null : readPairing();
 if (pairing) {
   try {
